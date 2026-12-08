@@ -1,1 +1,365 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>หมาป่า: คืนเดือนเลือด — Real-time Multiplayer</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col night-theme transition-colors duration-700">
 
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 glass-card border-b border-slate-800/80 px-4 py-3">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-rose-900 flex items-center justify-center shadow-lg shadow-red-900/40 border border-red-500/30">
+          <i data-lucide="moon" class="w-5 h-5 text-amber-200"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight flex items-center gap-2">
+            หมาป่า: คืนเดือนเลือด
+            <span id="firebase-status-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">กำลังเชื่อมต่อ...</span>
+          </h1>
+          <p id="header-subtitle" class="text-xs text-slate-400">เล่นข้ามมือถือด้วยรหัสห้อง</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-toggle-tts" type="button" title="เปิด/ปิดเสียงพากย์กรรมการ"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition">
+          <i data-lucide="volume-2" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">เสียงพากย์</span>
+        </button>
+        <button id="btn-toggle-sfx" type="button" title="เปิด/ปิดซาวด์เอฟเฟกต์"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition">
+          <i data-lucide="music" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">SFX</span>
+        </button>
+        <button id="btn-open-guide" type="button"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          <i data-lucide="book-open" class="w-4 h-4 text-amber-400"></i>
+          <span class="hidden sm:inline">คู่มือบทบาท</span>
+        </button>
+        <button id="btn-leave-room" type="button"
+          class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-red-950/60 hover:bg-red-900/70 text-red-200 border border-red-800/50 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">ออกจากห้อง</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-8">
+
+    <!-- ==================== VIEW 1: HOME (CREATE / JOIN ROOM) ==================== -->
+    <section id="view-home" class="view-enter space-y-6">
+      <div id="firebase-warning-box" class="hidden p-4 rounded-2xl bg-amber-950/70 border border-amber-500/50 text-amber-200 text-xs space-y-1">
+        <div class="font-bold text-sm flex items-center gap-2">
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400"></i>
+          ยังไม่ได้ใส่ค่า Firebase Config
+        </div>
+        <p>กรุณานำค่า <code>firebaseConfig</code> จาก Firebase Console มาวางในไฟล์ <code>js/firebase-config.js</code> เพื่อเปิดใช้งานระบบสร้างห้องและเล่นข้ามมือถือแบบ Real-time</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Create Room Card -->
+        <div class="glass-card rounded-3xl p-6 space-y-5 border-red-900/40 moon-glow">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-red-600/20 border border-red-500/40 flex items-center justify-center">
+              <i data-lucide="crown" class="w-6 h-6 text-red-400"></i>
+            </div>
+            <div>
+              <h2 class="text-xl font-extrabold text-white">สร้างห้องใหม่</h2>
+              <p class="text-xs text-slate-400">เป็นหัวหน้าห้อง & เปิดเสียงกรรมการพากย์</p>
+            </div>
+          </div>
+
+          <form id="form-create-room" class="space-y-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1.5">ชื่อเล่นของคุณ</label>
+              <input id="input-host-name" type="text" maxlength="20" required placeholder="เช่น มิน, นนท์..."
+                class="w-full bg-slate-900/90 border border-slate-700 focus:border-red-500 rounded-xl px-4 py-3 text-sm text-white outline-none transition" />
+            </div>
+            <button type="submit"
+              class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              สร้างห้อง & รับรหัสห้อง
+            </button>
+          </form>
+        </div>
+
+        <!-- Join Room Card -->
+        <div class="glass-card rounded-3xl p-6 space-y-5">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center">
+              <i data-lucide="smartphone" class="w-6 h-6 text-amber-400"></i>
+            </div>
+            <div>
+              <h2 class="text-xl font-extrabold text-white">เข้าร่วมห้องเพื่อน</h2>
+              <p class="text-xs text-slate-400">กรอกรหัสห้อง 4 ตัวเพื่อเล่นบนมือถือตัวเอง</p>
+            </div>
+          </div>
+
+          <form id="form-join-room" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1.5">ชื่อเล่นของคุณ</label>
+                <input id="input-join-name" type="text" maxlength="20" required placeholder="ชื่อของคุณ..."
+                  class="w-full bg-slate-900/90 border border-slate-700 focus:border-amber-500 rounded-xl px-4 py-3 text-sm text-white outline-none transition" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1.5">รหัสห้อง (4 ตัว)</label>
+                <input id="input-room-code" type="text" maxlength="6" required placeholder="เช่น W7K2"
+                  class="w-full bg-slate-900/90 border border-slate-700 focus:border-amber-500 rounded-xl px-4 py-3 text-sm text-white uppercase tracking-widest font-bold outline-none transition" />
+              </div>
+            </div>
+            <button type="submit"
+              class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition">
+              <i data-lucide="log-in" class="w-4 h-4"></i>
+              เข้าห้องเล่นเกม
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden view-enter space-y-6">
+      <!-- Room Code Banner -->
+      <div class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-amber-500/30">
+        <div class="text-center sm:text-left">
+          <span class="text-xs text-slate-400">รหัสห้องสำหรับให้เพื่อนเข้าร่วม</span>
+          <div class="flex items-center justify-center sm:justify-start gap-3 mt-1">
+            <span id="lobby-room-code" class="text-3xl sm:text-4xl font-extrabold tracking-[0.2em] text-amber-400 font-mono">----</span>
+            <button id="btn-copy-invite" type="button"
+              class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 flex items-center gap-1.5 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              คัดลอกลิงก์ชวนเพื่อน
+            </button>
+          </div>
+        </div>
+        <div class="text-center sm:text-right">
+          <span class="text-xs text-slate-400">ผู้เล่นในห้องตอนนี้</span>
+          <div id="lobby-player-count" class="text-2xl font-extrabold text-white">0 คน</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Connected Players -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-4">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4 text-amber-400"></i>
+            รายชื่อผู้เล่นที่ออนไลน์
+          </h3>
+          <div id="lobby-player-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
+        </div>
+
+        <!-- Host Role Config (or Guest Waiting) -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="swords" class="w-4 h-4 text-red-400"></i>
+              บทบาทในเกมนี้
+            </h3>
+            <button id="btn-lobby-preset" type="button"
+              class="hidden px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs items-center gap-1.5 transition">
+              <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+              จัดบทบาทแนะนำตามจำนวนคน
+            </button>
+          </div>
+
+          <div id="lobby-role-balance" class="text-xs text-slate-300 p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between"></div>
+          <div id="lobby-role-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-80 overflow-y-auto pr-1"></div>
+
+          <div id="lobby-host-actions" class="hidden pt-3 border-t border-slate-800 flex justify-end">
+            <button id="btn-lobby-start" type="button"
+              class="w-full sm:w-auto px-7 py-3 rounded-2xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              เริ่มเกม & สุ่มแจกบทบาทให้ทุกเครื่อง
+            </button>
+          </div>
+          <div id="lobby-guest-wait" class="hidden pt-3 border-t border-slate-800 text-center text-xs text-amber-300 font-medium">
+            รอหัวหน้าห้องกดเริ่มเกม...
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: SECRET ROLE (PER DEVICE) ==================== -->
+    <section id="view-reveal" class="hidden view-enter max-w-lg mx-auto space-y-6">
+      <div class="text-center space-y-1">
+        <h2 class="text-2xl font-extrabold text-white">บทบาทลับของคุณ</h2>
+        <p class="text-xs text-slate-400">แตะเพื่อดูบทบาทเฉพาะบนมือถือของคุณ ระวังอย่าให้คนข้างๆ แอบเห็น!</p>
+      </div>
+
+      <div id="my-role-card" class="glass-card rounded-3xl p-7 text-center space-y-5 border-2 shadow-2xl">
+        <button id="btn-peek-role" type="button" class="w-full py-10 rounded-2xl bg-slate-900/90 border border-slate-700 hover:border-amber-400 transition space-y-2">
+          <i data-lucide="eye" class="w-10 h-10 mx-auto text-amber-400"></i>
+          <div class="text-base font-bold text-white">แตะเพื่อเปิด/ซ่อนบทบาทของฉัน</div>
+        </button>
+
+        <div id="my-role-details" class="hidden space-y-4">
+          <div id="my-role-icon-wrap" class="w-20 h-20 mx-auto rounded-2xl flex items-center justify-center shadow-lg"></div>
+          <div>
+            <span id="my-role-team" class="inline-block px-3 py-0.5 rounded-full text-xs font-bold"></span>
+            <h3 id="my-role-name" class="text-3xl font-extrabold text-white mt-1"></h3>
+          </div>
+          <p id="my-role-desc" class="text-sm text-slate-300 leading-relaxed bg-slate-900/70 p-4 rounded-2xl border border-slate-800"></p>
+          <div id="my-role-allies" class="hidden text-xs p-3 rounded-xl bg-red-950/50 border border-red-800/50 text-red-200"></div>
+        </div>
+
+        <button id="btn-mark-ready" type="button"
+          class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+          ฉันจำบทบาทแล้ว (พร้อมเล่น)
+        </button>
+      </div>
+
+      <div id="reveal-host-panel" class="hidden glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
+        <span id="reveal-ready-count" class="text-xs text-slate-300">พร้อมแล้ว 0 / 0 คน</span>
+        <button id="btn-enter-night1" type="button"
+          class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs transition">
+          เข้าสู่คืนที่ 1 →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: NIGHT PHASE (REAL-TIME) ==================== -->
+    <section id="view-night" class="hidden view-enter max-w-xl mx-auto space-y-5">
+      <div class="glass-card rounded-2xl p-5 border-red-900/40 moon-glow space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 id="night-title" class="text-xl font-extrabold text-white">คืนที่ 1 — ยามค่ำคืนอันมืดมิด</h2>
+          <span id="night-step-badge" class="px-2.5 py-1 rounded-full text-xs bg-slate-800 text-amber-300 font-semibold"></span>
+        </div>
+        <p id="night-moderator-script" class="text-sm text-slate-200 italic bg-slate-950/70 p-3.5 rounded-xl border border-slate-800"></p>
+      </div>
+
+      <!-- Waiting Screen (for players whose role is not active) -->
+      <div id="night-wait-card" class="glass-card rounded-3xl p-8 text-center space-y-4">
+        <div class="w-16 h-16 mx-auto rounded-full bg-indigo-950/80 border border-indigo-500/30 flex items-center justify-center animate-pulse-slow">
+          <i data-lucide="moon-star" class="w-8 h-8 text-indigo-300"></i>
+        </div>
+        <h3 id="night-wait-title" class="text-xl font-bold text-white">หลับตาลง...</h3>
+        <p id="night-wait-desc" class="text-sm text-slate-400">กำลังรอผู้เล่นบทบาทอื่นใช้สกิลในคืนนี้</p>
+      </div>
+
+      <!-- Active Skill Screen (shown ONLY on the active role's phone!) -->
+      <div id="night-active-card" class="hidden glass-card rounded-3xl p-6 space-y-4 border-2 border-indigo-500/50">
+        <div>
+          <span class="text-xs font-bold text-amber-400">ถึงคิวของคุณแล้ว!</span>
+          <h3 id="night-active-role" class="text-xl font-extrabold text-white"></h3>
+          <p id="night-active-instruction" class="text-xs text-slate-300 mt-1"></p>
+        </div>
+        <div id="night-special-box" class="hidden p-3.5 rounded-2xl bg-slate-900/90 border border-slate-700 space-y-2"></div>
+        <div id="night-target-grid" class="grid grid-cols-2 gap-2.5"></div>
+        <div id="night-seer-result" class="hidden p-4 rounded-2xl text-center border"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-night-skip" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">ข้าม</button>
+          <button id="btn-night-submit" type="button" disabled class="px-6 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm disabled:opacity-40">ยืนยัน</button>
+        </div>
+      </div>
+
+      <!-- Host Override / Next Step -->
+      <div id="night-host-controls" class="hidden glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
+        <span class="text-xs text-slate-400">กรรมการ (Host): กดข้ามได้หากผู้เล่นไม่ตอบสนอง</span>
+        <button id="btn-host-next-night" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700">
+          ข้ามไปคิวถัดไป →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: DAY PHASE & REAL-TIME VOTING ==================== -->
+    <section id="view-day" class="hidden view-enter space-y-6">
+      <div class="glass-card rounded-2xl p-5 space-y-3 border-amber-500/30">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="day-title" class="text-xl sm:text-2xl font-extrabold text-white">เช้าวันที่ 1</h2>
+          <div class="flex items-center gap-2">
+            <span id="day-timer-display" class="text-2xl font-extrabold font-mono text-amber-300">02:00</span>
+            <button id="btn-host-timer-toggle" type="button" class="hidden px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">เริ่ม/หยุดเวลา</button>
+          </div>
+        </div>
+        <div id="day-report-box" class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-sm space-y-1"></div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-white">โหวตประหารผู้ต้องสงสัย (กดโหวตจากมือถือตัวเอง)</h3>
+            <p class="text-xs text-slate-400">คะแนนโหวตจะอัปเดตสดพร้อมกันทุกเครื่อง</p>
+          </div>
+          <button id="btn-vote-skip" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700">
+            ไม่โหวตใคร
+          </button>
+        </div>
+
+        <div id="day-voting-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <div id="day-host-controls" class="hidden pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <span id="day-vote-summary" class="text-xs text-slate-300"></span>
+          <div class="flex gap-2">
+            <button id="btn-host-skip-day" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">ไม่ประหารใคร → กลางคืน</button>
+            <button id="btn-host-execute" type="button" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm disabled:opacity-40">ประหารผู้ได้โหวตสูงสุด</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 6: GAME OVER ==================== -->
+    <section id="view-gameover" class="hidden view-enter max-w-3xl mx-auto space-y-6">
+      <div class="glass-card rounded-3xl p-8 text-center space-y-4 border-2 border-amber-500/40">
+        <h2 id="gameover-title" class="text-3xl font-extrabold text-white"></h2>
+        <p id="gameover-subtitle" class="text-sm text-slate-300"></p>
+        <button id="btn-host-play-again" type="button" class="hidden mx-auto px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">
+          กลับห้อง Lobby เพื่อเล่นอีกรอบ
+        </button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="glass-card rounded-2xl p-5 space-y-2">
+          <h3 class="text-sm font-bold text-white">เฉลยบทบาททุกคน</h3>
+          <div id="gameover-roles-list" class="space-y-2"></div>
+        </div>
+        <div class="glass-card rounded-2xl p-5 space-y-2">
+          <h3 class="text-sm font-bold text-white">บันทึกเหตุการณ์</h3>
+          <div id="gameover-log-list" class="space-y-1.5 text-xs text-slate-300 max-h-72 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Role Guide Modal -->
+  <div id="modal-guide" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col border border-slate-700 shadow-2xl">
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">คู่มือบทบาทและกติกาเกมหมาป่า</h3>
+        <button id="btn-close-guide" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="guide-content" class="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- Hunter Revenge Modal -->
+  <div id="modal-hunter" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl max-w-md w-full p-6 space-y-4 border-2 border-amber-500/50">
+      <h3 class="text-xl font-extrabold text-white text-center">กระสุนนัดสุดท้ายของนายพราน!</h3>
+      <p class="text-xs text-slate-300 text-center">เลือกผู้เล่น 1 คนให้ตายตามคุณไป</p>
+      <div id="hunter-target-grid" class="grid grid-cols-2 gap-2"></div>
+      <div class="flex justify-end gap-2">
+        <button id="btn-hunter-skip" type="button" class="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">ไม่ยิง</button>
+        <button id="btn-hunter-shoot" type="button" disabled class="px-5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs disabled:opacity-40">ลั่นไก!</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
