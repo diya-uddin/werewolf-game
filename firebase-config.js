@@ -1,13 +1,14 @@
 // วางค่า firebaseConfig ที่คัดลอกมาจาก Firebase Console ของคุณที่นี่
 // (Project Settings -> General -> Your apps -> Web app -> firebaseConfig)
-export const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+exportconst firebaseConfig = {
+  apiKey: "AIzaSyBGu88WT79s31KGI5bFSg4kYIt75LWeL4o",
+  authDomain: "werewolf-online-8ae81.firebaseapp.com",
+  databaseURL: "https://werewolf-online-8ae81-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "werewolf-online-8ae81",
+  storageBucket: "werewolf-online-8ae81.firebasestorage.app",
+  messagingSenderId: "722200591362",
+  appId: "1:722200591362:web:9c405f474ca3882383bb1b",
+  measurementId: "G-L6EEXQ8Z3J"
 };
 
 export function isFirebaseConfigured() {
